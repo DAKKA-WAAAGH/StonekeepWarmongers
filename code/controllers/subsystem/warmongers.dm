@@ -21,7 +21,7 @@ SUBSYSTEM_DEF(warmongers)
 	var/respawn_cycle = 0
 	var/next_respawn
 	var/last_respawn = 0
-	var/time_between_respawns = 1 MINUTES // in seconds
+	var/time_between_respawns = 1 MINUTES // at full population, use get_respawn_time() for the actual time
 
 	var/respawning = FALSE
 	var/oneteammode = FALSE // players only allowed to choose the regime
@@ -49,6 +49,11 @@ SUBSYSTEM_DEF(warmongers)
 
 	if(splittext(SSmapping.config.map_name, "-")[1] == "TDM" || aspect_chosen(/datum/round_aspect/squishyhumans))
 		time_between_respawns = 30 SECONDS
+
+// Waves come up to twice as fast when there are few players. Full length from 24 players up.
+/datum/controller/subsystem/warmongers/proc/get_respawn_time()
+	var/scale = clamp(0.5 + (length(GLOB.clients) - 8) / 32, 0.5, 1)
+	return max(round(time_between_respawns * scale, 1 SECONDS), 20 SECONDS)
 
 /datum/controller/subsystem/warmongers/proc/get_respawn_point(var/mob/living/carbon/human/HU)
 	var/turf/starto
@@ -123,7 +128,7 @@ SUBSYSTEM_DEF(warmongers)
 		respawn(blue_airship)
 
 		respawn_cycle++
-		next_respawn = round_duration_in_ticks + time_between_respawns
+		next_respawn = round_duration_in_ticks + get_respawn_time()
 		last_respawn = round_duration_in_ticks
 		respawning = FALSE
 

@@ -177,6 +177,7 @@
 							to_chat(ATK, "\n<font color='pink'>1 FRAG(s) gained.</font>")
 							W.award_class_points(ATK, 1, "eliminating an enemy")
 						SStriumphs.frag_adjust(1, lastattackerckey_g)
+						SStriumphs.adjust_fragboard(ATK.key)
 					else
 						spawn()
 							var/message = "\n<font color='pink'>Friendly fire will not be tolerated!</font>"

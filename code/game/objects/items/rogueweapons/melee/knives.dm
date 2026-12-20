@@ -1,6 +1,7 @@
 
 
 /obj/item/rogueweapon/huntingknife
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
 	force = 10
 	possible_item_intents = list(/datum/intent/dagger/cut, /datum/intent/dagger/thrust, /datum/intent/dagger/chop)
 	slot_flags = ITEM_SLOT_HIP|ITEM_SLOT_MOUTH
@@ -14,7 +15,7 @@
 	gripsprite = FALSE
 	dropshrink = 0.75
 	slot_flags = ITEM_SLOT_HIP
-	thrown_bclass = BCLASS_CUT
+	thrown_bclass = BCLASS_STAB
 	wlength = WLENGTH_SHORT
 	w_class = WEIGHT_CLASS_SMALL
 	parrysound = list('sound/combat/parry/bladed/bladedsmall (1).ogg','sound/combat/parry/bladed/bladedsmall (2).ogg','sound/combat/parry/bladed/bladedsmall (3).ogg')
@@ -24,7 +25,7 @@
 	swingsound = list('sound/combat/wooshes/bladed/wooshsmall (1).ogg','sound/combat/wooshes/bladed/wooshsmall (2).ogg','sound/combat/wooshes/bladed/wooshsmall (3).ogg')
 	associated_skill = /datum/skill/combat/knives
 	pickup_sound = 'sound/foley/equip/swordsmall2.ogg'
-	throwforce = 12
+	throwforce = 18
 	wdefense = 3
 	smeltresult = /obj/item/ingot/steel
 
@@ -97,7 +98,7 @@
 	icon = 'icons/roguetown/weapons/32.dmi'
 	parrysound = list('sound/combat/parry/bladed/bladedmedium (1).ogg','sound/combat/parry/bladed/bladedmedium (2).ogg','sound/combat/parry/bladed/bladedmedium (3).ogg')
 	swingsound = list('sound/combat/wooshes/bladed/wooshmed (1).ogg','sound/combat/wooshes/bladed/wooshmed (2).ogg','sound/combat/wooshes/bladed/wooshmed (3).ogg')
-	throwforce = 15
+	throwforce = 20
 	max_integrity = 150
 	slot_flags = ITEM_SLOT_HIP
 	thrown_bclass = BCLASS_CHOP
@@ -113,7 +114,7 @@
 	icon = 'icons/roguetown/weapons/32.dmi'
 	parrysound = list('sound/combat/parry/bladed/bladedmedium (1).ogg','sound/combat/parry/bladed/bladedmedium (2).ogg','sound/combat/parry/bladed/bladedmedium (3).ogg')
 	swingsound = list('sound/combat/wooshes/bladed/wooshmed (1).ogg','sound/combat/wooshes/bladed/wooshmed (2).ogg','sound/combat/wooshes/bladed/wooshmed (3).ogg')
-	throwforce = 16
+	throwforce = 20
 	max_integrity = 180
 	slot_flags = ITEM_SLOT_HIP
 	thrown_bclass = BCLASS_CHOP
@@ -258,6 +259,7 @@
 	smeltresult = /obj/item/ash
 
 /obj/item/rogueweapon/knife/copperdagger
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
 	force = 8
 	possible_item_intents = list(/datum/intent/dagger/cut, /datum/intent/dagger/thrust, /datum/intent/dagger/chop)
 	slot_flags = ITEM_SLOT_HIP|ITEM_SLOT_MOUTH
@@ -270,7 +272,7 @@
 	righthand_file = 'icons/mob/inhands/weapons/swords_righthand.dmi'
 	gripsprite = FALSE
 	slot_flags = ITEM_SLOT_HIP
-	thrown_bclass = BCLASS_CUT
+	thrown_bclass = BCLASS_STAB
 	wlength = WLENGTH_SHORT
 	w_class = WEIGHT_CLASS_SMALL
 	parrysound = list('sound/combat/parry/bladed/bladedsmall (1).ogg','sound/combat/parry/bladed/bladedsmall (2).ogg','sound/combat/parry/bladed/bladedsmall (3).ogg')
@@ -280,7 +282,7 @@
 	swingsound = list('sound/combat/wooshes/bladed/wooshsmall (1).ogg','sound/combat/wooshes/bladed/wooshsmall (2).ogg','sound/combat/wooshes/bladed/wooshsmall (3).ogg')
 	associated_skill = /datum/skill/combat/knives
 	pickup_sound = 'sound/foley/equip/swordsmall2.ogg'
-	throwforce = 12
+	throwforce = 15
 	wdefense = 3
 	smeltresult = /obj/item/ingot/copper
 

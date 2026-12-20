@@ -791,6 +791,18 @@ GLOBAL_VAR_INIT(rpg_loot_items, FALSE)
 	else
 		return
 
+/// How much damage this does when it hits someone after being thrown
+/obj/item/proc/get_thrown_damage(datum/thrownthing/throwingdatum)
+	return throwforce
+
+/// Which body zone this hits after being thrown
+/obj/item/proc/get_thrown_zone(datum/thrownthing/throwingdatum)
+	return ran_zone(BODY_ZONE_CHEST, 65) //Hits a random part of the body, geared towards the chest
+
+/// Called when this was thrown at someone and got through their armor
+/obj/item/proc/on_thrown_hit(mob/living/target, damage, datum/thrownthing/throwingdatum)
+	return
+
 /obj/item/throw_impact(atom/hit_atom, datum/thrownthing/throwingdatum)
 	if(hit_atom && !QDELETED(hit_atom))
 		SEND_SIGNAL(src, COMSIG_MOVABLE_IMPACT, hit_atom, throwingdatum)

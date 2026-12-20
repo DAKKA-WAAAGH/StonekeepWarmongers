@@ -384,7 +384,7 @@ SUBSYSTEM_DEF(triumphs)
 
 	triumph_leaderboard = json_decode(file2text(json_file))
 
-	sort_leaderboard()
+	sort_board(triumph_leaderboard)
 
 /datum/controller/subsystem/triumphs/proc/prep_the_frags_leaderboard()
 	var/json_file = file("data/triumph_leaderboards/frags_leaderboard_season_[GLOB.triumph_wipe_season].json")
@@ -393,100 +393,31 @@ SUBSYSTEM_DEF(triumphs)
 
 	frag_leaderboard = json_decode(file2text(json_file))
 
-	sort_leaderboard()
+	sort_board(frag_leaderboard)
 
 // Adjust leaderboard
 // I want a key here so it looks pretty
 /datum/controller/subsystem/triumphs/proc/adjust_leaderboard(CLIENT_KEY_not_CKEY)
-	var/user_key = CLIENT_KEY_not_CKEY
-	var/triumph_total = triumph_amount_cache[ckey(CLIENT_KEY_not_CKEY)]
-
-	if(5 > triumph_total) // You aren't tracked at all unless you got at least 5, no iterating a bunch of losers repeatedly
-		return
-
-	// You automatically get added in if we haven't filled in all the crap
-	if(triumph_leaderboard_positions_tracked > triumph_leaderboard.len)
-		triumph_leaderboard[user_key] = triumph_total
-
-	// Guy in last place is still greater than this guy
-	if(triumph_leaderboard[triumph_leaderboard[triumph_leaderboard.len]] > triumph_total)
-		return
-
-	triumph_leaderboard.Cut(triumph_leaderboard.len) // Cut the end
-	triumph_leaderboard[user_key] = triumph_total // Add our guy to the end
-
-	sort_leaderboard() // Now sort it, sort it NOW!
+	update_board(triumph_leaderboard, CLIENT_KEY_not_CKEY, triumph_amount_cache[ckey(CLIENT_KEY_not_CKEY)], triumph_leaderboard_positions_tracked)
 
 /datum/controller/subsystem/triumphs/proc/adjust_fragboard(CLIENT_KEY_not_CKEY)
-	var/user_key = CLIENT_KEY_not_CKEY
-	var/frag_total = frag_amount_cache[ckey(CLIENT_KEY_not_CKEY)]
+	update_board(frag_leaderboard, CLIENT_KEY_not_CKEY, frag_amount_cache[ckey(CLIENT_KEY_not_CKEY)], frag_leaderboard_positions_tracked)
 
-	if(5 > frag_total) // You aren't tracked at all unless you got at least 5, no iterating a bunch of losers repeatedly
+// Puts someone's current total on a board, keeping it sorted and within its size limit
+/datum/controller/subsystem/triumphs/proc/update_board(list/board, user_key, total, positions_tracked)
+	if(!user_key)
 		return
 
-	// You automatically get added in if we haven't filled in all the crap
-	if(frag_leaderboard_positions_tracked > frag_leaderboard.len)
-		frag_leaderboard[user_key] = frag_total
-
-	// Guy in last place is still greater than this guy
-	if(frag_leaderboard[frag_leaderboard[frag_leaderboard.len]] > frag_total)
+	if(5 > total) // You aren't tracked at all unless you got at least 5
+		board -= user_key // They may have been on it before losing some
 		return
 
-	frag_leaderboard.Cut(frag_leaderboard.len) // Cut the end
-	frag_leaderboard[user_key] = frag_total // Add our guy to the end
+	board[user_key] = total
+	sort_board(board)
 
-	sort_fragboard() // Now sort it, sort it NOW!
+	if(board.len > positions_tracked)
+		board.Cut(positions_tracked + 1) // Drop whoever is past last place
 
-// Sort what we got
-/datum/controller/subsystem/triumphs/proc/sort_leaderboard()
-	if(triumph_leaderboard.len > 1) // If we got more than one guy in here time to sort lol
-		var/list/sorted_list = list()
-		for(var/cache_key in triumph_leaderboard)
-			if(!sorted_list.len)
-				sorted_list[cache_key] = triumph_leaderboard[cache_key]
-
-			for(var/sorted_key in sorted_list)
-				if(sorted_list[sorted_key] < triumph_leaderboard[cache_key])
-					sorted_list.Insert(sorted_list.Find(sorted_key), cache_key)
-					sorted_list[cache_key] = triumph_leaderboard[cache_key]
-					break
-
-			if(sorted_list.Find(cache_key))
-				continue
-
-		triumph_leaderboard = sorted_list
-
-	if(frag_leaderboard.len > 1) // If we got more than one guy in here time to sort lol
-		var/list/sorted_list = list()
-		for(var/cache_key in frag_leaderboard)
-			if(!sorted_list.len)
-				sorted_list[cache_key] = frag_leaderboard[cache_key]
-
-			for(var/sorted_key in sorted_list)
-				if(sorted_list[sorted_key] < frag_leaderboard[cache_key])
-					sorted_list.Insert(sorted_list.Find(sorted_key), cache_key)
-					sorted_list[cache_key] = frag_leaderboard[cache_key]
-					break
-
-			if(sorted_list.Find(cache_key))
-				continue
-
-		frag_leaderboard = sorted_list
-
-/datum/controller/subsystem/triumphs/proc/sort_fragboard()
-	if(frag_leaderboard.len > 1) // If we got more than one guy in here time to sort lol
-		var/list/sorted_list = list()
-		for(var/cache_key in frag_leaderboard)
-			if(!sorted_list.len)
-				sorted_list[cache_key] = frag_leaderboard[cache_key]
-
-			for(var/sorted_key in sorted_list)
-				if(sorted_list[sorted_key] < frag_leaderboard[cache_key])
-					sorted_list.Insert(sorted_list.Find(sorted_key), cache_key)
-					sorted_list[cache_key] = frag_leaderboard[cache_key]
-					break
-
-			if(sorted_list.Find(cache_key))
-				continue
-
-		frag_leaderboard = sorted_list
+// Sorts a board in place, highest total first
+/datum/controller/subsystem/triumphs/proc/sort_board(list/board)
+	sortTim(board, cmp = GLOBAL_PROC_REF(cmp_numeric_dsc), associative = TRUE)

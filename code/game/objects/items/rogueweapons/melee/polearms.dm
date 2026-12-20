@@ -103,6 +103,8 @@
 
 
 /obj/item/rogueweapon/spear
+	embedding = list("embed_chance" = 70, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	throw_spin = FALSE
 	force = 15
 	force_wielded = 25
 	possible_item_intents = list(SPEAR_THRUST, SPEAR_BASH) //bash is for nonlethal takedowns, only targets limbs
@@ -329,6 +331,8 @@
 // Copper Spear
 
 /obj/item/rogueweapon/copperspear
+	embedding = list("embed_chance" = 70, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	throw_spin = FALSE
 	force = 10
 	force_wielded = 15
 	possible_item_intents = list(SPEAR_THRUST, SPEAR_BASH) //bash is for nonlethal takedowns, only targets limbs

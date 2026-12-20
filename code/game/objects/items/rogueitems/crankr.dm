@@ -284,11 +284,11 @@
 	metabolization_rate = 1.5
 	taste_description = "weirdly enough, blood"
 
-/datum/reagent/adrenalinen/on_mob_life(mob/living/carbon/M)
+/datum/reagent/coagulationium/on_mob_life(mob/living/carbon/M)
 	ADD_TRAIT(M, TRAIT_BLOODLOSS_IMMUNE, type)
 	..()
 
-/datum/reagent/adrenalinen/on_mob_end_metabolize(mob/living/M)
+/datum/reagent/coagulationium/on_mob_end_metabolize(mob/living/M)
 	REMOVE_TRAIT(M, TRAIT_BLOODLOSS_IMMUNE, type)
 	..()
 

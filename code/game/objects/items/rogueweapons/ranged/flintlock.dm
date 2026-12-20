@@ -107,6 +107,11 @@
 	. += "<span class='tutorial'>Use middleclick to remove or put back the ramrod.</span>"
 	if(!needs_barkenpowder)
 		. += "<span class='tutorial'>It doesn't need barkenpowder.</span>"
+	var/list/missing = get_missing_steps()
+	if(length(missing))
+		. += "<span class='warning'>It isn't ready to fire. It still needs to be [english_list(missing)].</span>"
+	else
+		. += "<span class='info'>It is ready to fire.</span>"
 	if(has_bayonet)
 		. += "<span class='tutorial'>Use rightclick to remove the bayonet.</span>"
 
@@ -251,7 +256,26 @@
 	else
 		return ..()
 
+// What still has to be done before this can fire, in loading order
+/obj/item/gun/ballistic/revolver/grenadelauncher/flintlock/proc/get_missing_steps()
+	. = list()
+	if(needs_barkenpowder && !has_barkenpowder)
+		. += "powdered"
+	if(!chambered)
+		. += "loaded"
+	if(!rammed)
+		. += "rammed"
+	if(!cocked)
+		. += "cocked"
+
+/obj/item/gun/ballistic/revolver/grenadelauncher/flintlock/proc/warn_not_ready(mob/living/user)
+	if(!user?.client)
+		return
+	playsound(src.loc, 'sound/items/match_fail.ogg', 60, FALSE)
+	to_chat(user, "<span class='warning'>\The [src] won't fire! It still needs to be [english_list(get_missing_steps())].</span>")
+
 /obj/item/gun/ballistic/revolver/grenadelauncher/flintlock/shoot_with_empty_chamber(mob/living/user)
+	warn_not_ready(user)
 	if(!cocked)
 		return
 	playsound(src.loc, 'sound/combat/Ranged/muskfire.ogg', 100, FALSE)
@@ -260,9 +284,8 @@
 	has_barkenpowder = FALSE
 
 /obj/item/gun/ballistic/revolver/grenadelauncher/flintlock/process_fire(atom/target, mob/living/user, message = TRUE, params = null, zone_override = "", bonus_spread = 0)
-	if(!cocked)
-		return
-	if(!rammed)
+	if(!cocked || !rammed)
+		warn_not_ready(user)
 		return
 
 	if(user.client)

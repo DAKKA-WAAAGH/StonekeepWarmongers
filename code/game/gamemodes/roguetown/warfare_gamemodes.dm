@@ -107,6 +107,8 @@
 	var/datum/game_mode/warmongers/C = SSticker.mode
 	var/player_count = length(C.unionists) // It's based on enemy count because well... unionists kill regimians
 	blu_spawns = clamp(round(50 * (player_count / base_player_count)), min_blu_spawns, max_blu_spawns)
+	// Past the base player count the cap grows with the enemy team, so big battles don't run dry right away
+	blu_spawns = max(blu_spawns, round(max_blu_spawns * (player_count / base_player_count)))
 
 	START_PROCESSING(SSprocessing, src)
 	blurb = "The Regime must capture both points! The PPU must defend! THE REGIME GETS ONLY [blu_spawns] AVAILABLE SOLDIERS, DEATH IS BAD!!!"

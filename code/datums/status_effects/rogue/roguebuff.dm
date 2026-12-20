@@ -305,12 +305,30 @@
 
 /datum/status_effect/buff/spawn_protection/on_apply()
 	owner.status_flags |= GODMODE
-	to_chat(owner, "<span class='info'>Spawn protection now active.</span>")
+	RegisterSignal(owner, COMSIG_MOB_ITEM_ATTACK, PROC_REF(on_item_attack))
+	RegisterSignal(owner, COMSIG_MOB_ATTACK_HAND, PROC_REF(on_unarmed_attack))
+	RegisterSignal(owner, COMSIG_MOB_THROW, PROC_REF(on_throw))
+	to_chat(owner, "<span class='info'>Spawn protection now active. It will end early if I attack.</span>")
 	if(aspect_chosen(/datum/round_aspect/halo))
 		owner.playsound_local(src, 'sound/vo/halo/invincible.mp3', 100)
 	return ..()
 
+// Guns end it on their own, in shoot_live_shot()
+/datum/status_effect/buff/spawn_protection/proc/on_item_attack(datum/source, mob/living/target, mob/living/user)
+	var/obj/item/weapon = owner.get_active_held_item()
+	if(target != owner && weapon?.force)
+		qdel(src)
+
+/datum/status_effect/buff/spawn_protection/proc/on_unarmed_attack(datum/source, mob/living/attacker, mob/living/target)
+	if(target != owner && owner.used_intent.type != INTENT_HELP)
+		qdel(src)
+
+/datum/status_effect/buff/spawn_protection/proc/on_throw(datum/source, atom/target)
+	if(owner.get_active_held_item())
+		qdel(src)
+
 /datum/status_effect/buff/spawn_protection/on_remove()
+	UnregisterSignal(owner, list(COMSIG_MOB_ITEM_ATTACK, COMSIG_MOB_ATTACK_HAND, COMSIG_MOB_THROW))
 	owner.status_flags &= ~GODMODE
 	to_chat(owner, "<span class='info'>Your moment of spawn protection invulnerability has ended.</span>")
 

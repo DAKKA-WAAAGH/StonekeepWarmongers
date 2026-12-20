@@ -67,7 +67,7 @@
 		NR.blu_captures++
 		C.award_class_points(H, 5, "capturing the enemy flag")
 		C.blu_bonus += 2
-		C.red_bonus -= 1
+		C.red_bonus += 1 // Helps them catch up
 		if(NR.blu_captures >= NR.captures_required)
 			C.do_war_end(H, BLUE_WARTEAM)
 		for(var/client/reg in C.regimians)
@@ -90,6 +90,7 @@
 		return
 
 	NR.blu_flag = H
+	H.remove_status_effect(/datum/status_effect/buff/spawn_protection)
 	H.add_filter("flag_highlight",1,list("type"="drop_shadow","color"=COLOR_BLUE,"size"=3))
 	for(var/client/unio in C.unionists)
 		to_chat(unio, "<span class='userdanger'>We have taken the enemy flag!</span>")
@@ -126,7 +127,7 @@
 		NR.red_captures++
 		C.award_class_points(H, 5, "capturing the enemy flag")
 		C.red_bonus += 2
-		C.blu_bonus -= 1
+		C.blu_bonus += 1 // Helps them catch up
 		if(NR.red_captures >= NR.captures_required)
 			C.do_war_end(H, RED_WARTEAM)
 		for(var/client/unio in C.unionists)
@@ -149,6 +150,7 @@
 		return
 
 	NR.red_flag = H
+	H.remove_status_effect(/datum/status_effect/buff/spawn_protection)
 	H.add_filter("flag_highlight",1,list("type"="drop_shadow","color"=COLOR_RED,"size"=3))
 	for(var/client/reg in C.regimians)
 		to_chat(reg, "<span class='userdanger'>We have taken the enemy flag!</span>")

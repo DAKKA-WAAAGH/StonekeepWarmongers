@@ -22,7 +22,8 @@
 	var/list/unionists = list() // clients
 	var/list/regimians = list()
 
-	var/warfare_start_time = 5 // in minutes
+	var/warfare_start_time = 3 // in minutes
+	var/lord_wait_time = 3 // in minutes, how long to wait for missing lords before starting without them
 	var/warfare_reinforcement_time = 5 // in minutes
 	
 	var/stalematecooldown // a cooldown before another stalemate can be held
@@ -30,6 +31,8 @@
 	var/datum/warmode/warmode = null
 	var/list/class_points = list()
 	var/list/class_damage_progress = list()
+	var/list/contribution = list() // ckey = class points earned this round, doesn't go down when they're spent
+	var/contribution_for_triumph = 5 // losers who earned at least this much still get a triumph
 
 	announce_span = "danger"
 	announce_text = "The"
@@ -59,6 +62,7 @@
 		return FALSE
 	var/current_points = get_class_points(H)
 	class_points[H.ckey] = current_points + amount
+	contribution[H.ckey] += amount
 	if(!silent)
 		to_chat(H, "<span class='notice'>[amount] class point[amount == 1 ? "" : "s"] earned ([reason]). Balance: [class_points[H.ckey]].</span>")
 	return TRUE
@@ -103,6 +107,7 @@
 				if(H.client?.equippedPerk.type == /datum/warperk) // extra triumph
 					H.adjust_triumphs(1)
 				H.adjust_triumphs(1)
+		award_losing_triumphs(unionists)
 	if(whowon == RED_WARTEAM)
 		for(var/client/C in unionists)
 			if(ishuman(C.mob))
@@ -110,6 +115,15 @@
 				if(H.client?.equippedPerk.type == /datum/warperk) // extra triumph
 					H.adjust_triumphs(1)
 				H.adjust_triumphs(1)
+		award_losing_triumphs(regimians)
+
+// The losers may well be dead by now, so this goes through their client and not their mob
+/datum/game_mode/warmongers/proc/award_losing_triumphs(list/losers)
+	for(var/client/C in losers)
+		if(contribution[C.ckey] < contribution_for_triumph)
+			continue
+		to_chat(C, "<span class='info'>We lost, but I fought well.</span>")
+		C.adjust_triumphs(1)
 
 /datum/game_mode/warmongers/proc/do_war_end(var/mob/living/carbon/human/crownguy = null, var/team = null) // if you call this with zero arguments, its a stalemate.
 	whowon = team
@@ -133,21 +147,34 @@
 
 /datum/game_mode/warmongers/proc/begin_countDown()
 	set waitfor = 0
+	var/lord_deadline = world.time + (lord_wait_time MINUTES)
 	while(1)
 		sleep(5 SECONDS)
 		CHECK_TICK
 		if(SSwarmongers.warfare_ready_to_die)
 			break
-		if(!redlord)
+		if(redlord && blulord)
+			to_chat(world, "Both sides are present. We will begin in [warfare_start_time] minutes.")
+		else if(world.time >= lord_deadline && both_sides_have_soldiers())
+			to_chat(world, "We are short of Lords, but the war waits for nobody. We will begin in [warfare_start_time] minutes.")
+		else
 			continue
-		CHECK_TICK
-		if(!blulord)
-			continue
-		CHECK_TICK
-		to_chat(world, "Both sides are present. We will begin in [warfare_start_time] minutes.")
 		sleep(warfare_start_time MINUTES)
 		SSwarmongers.ReadyToDie()
 		CHECK_TICK
+
+/datum/game_mode/warmongers/proc/both_sides_have_soldiers()
+	var/red = FALSE
+	var/blu = FALSE
+	for(var/mob/living/carbon/human/H in GLOB.player_list)
+		if(H.stat == DEAD)
+			continue
+		switch(H.warfare_faction)
+			if(RED_WARTEAM)
+				red = TRUE
+			if(BLUE_WARTEAM)
+				blu = TRUE
+	return red && blu
 
 /datum/game_mode/warmongers/proc/HandleNoLords()
 	if(!istype(warmode, /datum/warmode/lords)) // Not required.

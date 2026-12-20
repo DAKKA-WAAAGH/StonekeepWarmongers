@@ -1,4 +1,5 @@
 /obj/item/rogueweapon/mace
+	throwforce = 20
 	force = 20
 	force_wielded = 25
 	possible_item_intents = list(/datum/intent/mace/strike)
@@ -150,6 +151,7 @@
 				return list("shrink" = 0.4,"sx" = -3,"sy" = -4,"nx" = 4,"ny" = -5,"wx" = 0,"wy" = -5,"ex" = 2,"ey" = -5,"northabove" = 0,"southabove" = 1,"eastabove" = 1,"westabove" = 0,"nturn" = 0,"sturn" = 70,"wturn" = 0,"eturn" = 0,"nflip" = 0,"sflip" = 1,"wflip" = 0,"eflip" = 0)
 
 /obj/item/rogueweapon/mace/wsword
+	throwforce = 5
 	force = 5
 	force_wielded = 8
 	name = "wooden sword"
@@ -412,6 +414,8 @@
 	desc = "A wooden club with sharp spikes for bashing up heads."
 
 /obj/item/rogueweapon/mace/cudgel/war/pick
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	thrown_bclass = BCLASS_PICK
 	force = 20
 	force_wielded = 25
 	name = "warpick"
@@ -433,6 +437,7 @@
 	desc = "It is ostensibly just a log with a mining pick hammered through it. Should crack some heads at least."
 
 /obj/item/rogueweapon/mace/maul
+	throwforce = 25
 	force = 12//Don't one-hand this.
 	force_wielded = 25//I am union man from the smackahoe mountains.
 	possible_item_intents = list(/datum/intent/mace/strike)

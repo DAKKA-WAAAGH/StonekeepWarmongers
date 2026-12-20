@@ -1,4 +1,7 @@
 /obj/item/rogueweapon/stoneaxe
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	thrown_bclass = BCLASS_CHOP
+	throwforce = 16
 	slot_flags = ITEM_SLOT_HIP
 	force = 12
 	possible_item_intents = list(/datum/intent/axe/chop/stone)
@@ -79,6 +82,9 @@
 	misscost = 5
 
 /obj/item/rogueweapon/battle
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	thrown_bclass = BCLASS_CHOP
+	throwforce = 25
 	slot_flags = ITEM_SLOT_HIP
 	force = 15
 	force_wielded = 30
@@ -110,6 +116,9 @@
 	return ..()
 
 /obj/item/rogueweapon/woodcut
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	thrown_bclass = BCLASS_CHOP
+	throwforce = 25
 	slot_flags = ITEM_SLOT_HIP
 	force = 20
 	force_wielded = 25
@@ -172,6 +181,9 @@
 
 // Copper Hatchet
 /obj/item/rogueweapon/copperaxe
+	embedding = list("embed_chance" = 50, "embedded_pain_multiplier" = 1, "embedded_fall_chance" = 0, "embedded_impact_pain_multiplier" = 2, "embedded_unsafe_removal_pain_multiplier" = 4, "embedded_ignore_throwspeed_threshold" = TRUE)
+	thrown_bclass = BCLASS_CHOP
+	throwforce = 20
 	slot_flags = ITEM_SLOT_HIP
 	force = 15
 	force_wielded = 20

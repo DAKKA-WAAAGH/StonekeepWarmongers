@@ -732,6 +732,7 @@
 			update_icon()
 
 /obj/item/gun/grenadelauncher/granata/process_fire(atom/target, mob/living/user, message = TRUE, params = null, zone_override = "", bonus_spread = 0)
+	user.remove_status_effect(/datum/status_effect/buff/spawn_protection)
 	user.visible_message("<span class='danger'>[user] launches a grenade!</span>", \
 						"<span class='danger'>I launch a grenade!</span>")
 	var/obj/item/rogue/bomb/F = grenades[1] //Now with less copypasta!

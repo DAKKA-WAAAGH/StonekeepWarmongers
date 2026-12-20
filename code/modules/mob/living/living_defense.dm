@@ -107,29 +107,36 @@
 	if(istype(AM, /obj/item))
 		var/obj/item/I = AM
 		var/dtype = BRUTE
-		var/zone = ran_zone(BODY_ZONE_CHEST, 65)//Hits a random part of the body, geared towards the chest
+		var/zone = I.get_thrown_zone(throwingdatum)
+		var/thrown_damage = I.get_thrown_damage(throwingdatum)
+		var/mob/living/throwee = isliving(throwingdatum?.thrower) ? throwingdatum.thrower : null
+		var/can_stick = can_embed(I) && !HAS_TRAIT(src, TRAIT_PIERCEIMMUNE) && (((throwingdatum ? throwingdatum.speed : I.throw_speed) >= EMBED_THROWSPEED_THRESHOLD) || I.embedding.embedded_ignore_throwspeed_threshold)
 		SEND_SIGNAL(I, COMSIG_MOVABLE_IMPACT_ZONE, src, zone)
 		dtype = I.damtype
 		if(!blocked)
-			var/armor = run_armor_check(zone, "melee", "", "",I.armor_penetration, damage = I.throwforce)
+			var/armor = run_armor_check(zone, "melee", "", "",I.armor_penetration, damage = thrown_damage)
+			if(throwee && throwee != src && thrown_damage > armor) // So that they get credited for it
+				lastattacker = throwee.real_name
+				lastattackerckey = throwee.ckey
+				lastattacker_time = world.time
 			next_attack_msg.Cut()
 			var/nodmg = FALSE
-			if(!apply_damage(I.throwforce, dtype, zone, armor))
+			if(!apply_damage(thrown_damage, dtype, zone, armor))
 				nodmg = TRUE
 				next_attack_msg += " <span class='warning'>⛊ARMOR⛊</span>"
 			if(!nodmg)
 				if(iscarbon(src))
 					var/obj/item/bodypart/affecting = get_bodypart(zone)
 					if(affecting)
-						var/throwee = null
-						if(throwingdatum)
-							throwee = isliving(throwingdatum.thrower) ? throwingdatum.thrower : null
-						affecting.bodypart_attacked_by(I.thrown_bclass, I.throwforce, throwee, affecting.body_zone, crit_message = TRUE)
+						affecting.bodypart_attacked_by(I.thrown_bclass, thrown_damage, throwee, affecting.body_zone, crit_message = TRUE)
+						if(can_stick && prob(I.embedding.embed_chance) && affecting.add_embedded_object(I, silent = FALSE, crit_message = TRUE))
+							affecting.receive_damage(I.w_class * I.embedding.embedded_impact_pain_multiplier)
+							SEND_SIGNAL(src, COMSIG_ADD_MOOD_EVENT, "embedded", /datum/mood_event/embedded)
 				else
-					simple_woundcritroll(I.thrown_bclass, I.throwforce, null, zone, crit_message = TRUE)
-					if(((throwingdatum ? throwingdatum.speed : I.throw_speed) >= EMBED_THROWSPEED_THRESHOLD) || I.embedding.embedded_ignore_throwspeed_threshold)
-						if(can_embed(I) && prob(I.embedding.embed_chance) && HAS_TRAIT(src, TRAIT_SIMPLE_WOUNDS) && !HAS_TRAIT(src, TRAIT_PIERCEIMMUNE))
-							simple_add_embedded_object(I, silent = FALSE, crit_message = TRUE)
+					simple_woundcritroll(I.thrown_bclass, thrown_damage, null, zone, crit_message = TRUE)
+					if(can_stick && prob(I.embedding.embed_chance) && HAS_TRAIT(src, TRAIT_SIMPLE_WOUNDS))
+						simple_add_embedded_object(I, silent = FALSE, crit_message = TRUE)
+				I.on_thrown_hit(src, thrown_damage, throwingdatum)
 			visible_message("<span class='danger'>[src] is hit by [I]![next_attack_msg.Join()]</span>", \
 							"<span class='danger'>I'm hit by [I]![next_attack_msg.Join()]</span>")
 			next_attack_msg.Cut()

@@ -339,7 +339,20 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	usr.playsound_local(usr, 'sound/misc/type3.ogg', 65, FALSE)
 	contents += "<center>Dr. Urist's Discount Medical School<BR>"
 	contents += "--------------</center><BR>"
-	contents += "While playing a medic it is good to know how to heal people. First, you spawn with a health potion and surgery tools. When you see an injured person feed them the potion and in the rare instance you don't have it prepared, use your surgery tools. A SCHLaNKER is a tool used to get you more drugs. Put in a limb and a bottle. Crank it by clicking it in your hand and then grab the potion you attached to it with MMB; which is now filled with cool new drugs! You can choose which drug to manufacture by using RMB. Oh yeah, it also gives the Lord a support point to redeem for new toys. Pretty cool."
+	contents += {"<b>Your kit:</b> a health potion, a blessed needle, a surgery bag, an ULTRA-STITCHER and a SCHLaNKER.<br>
+				<br>
+				<b>Treating the wounded:</b> feed them the health potion and sew their wounds shut with the needle. For anything nastier, use the tools in your surgery bag.<br>
+				<br>
+				<b>Lost limbs:</b> click a severed limb on the ground with the ULTRA-STITCHER, then click the patient while targeting the missing limb to reattach it. You can also fill it with medicine to inject people; RMB changes the dosage.<br>
+				<br>
+				<b>The SCHLaNKER</b> grinds limbs and teeth into drugs:<br>
+				1. Pick a drug with RMB.<br>
+				2. Attach a bottle. If it has none, MMB fabricates a new one.<br>
+				3. Put in a severed limb or some teeth.<br>
+				4. Use it in your hand to crank it.<br>
+				5. MMB to take the filled bottle back.<br>
+				<br>
+				Every crank gives your team a supply point, which can be spent by your Lord or at your team's shopkeeper. Every third one earns you a triumph. You can also hit a corpse with the SCHLaNKER to grind it to dust for a class point."}
 	var/datum/browser/popup = new(usr, "HELP", "", 420, 420)
 	popup.set_content(contents)
 	popup.open()
@@ -349,17 +362,31 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	set category = "HELP"
 	var/explanation = "Uh... looks like there isn't any explanation. Sorry."
 	var/gamemode = splittext(SSmapping.config.map_name, "-")[1]
+	var/datum/game_mode/warmongers/W = SSticker.mode
+	var/datum/warmode/warmode = istype(W) ? W.warmode : null
+	var/started = SSwarmongers.warfare_ready_to_die // the limits are only scaled to the player count once the battle begins
 
 	usr.playsound_local(usr, 'sound/misc/type3.ogg', 65, FALSE)
 	switch(gamemode)
 		if("ASLT")
-			explanation = "Regimians must capture control points to win. Unionists must defend them! Unionists can not re-capture control points, this is the final struggle! NEVER LEAVE A DEFENSE!"
+			explanation = "Regimians must capture every control point, in order, to win. A point is captured by having more Regimians than Unionists standing in it. Unionists must defend! They can push back an ongoing capture, but a captured point is lost for good. The Regime has a limited number of soldiers: if too many die, the Union wins. Each captured point grants them 10 more."
+			var/datum/warmode/assault/ASS = warmode
+			if(started && istype(ASS))
+				explanation += " The Regime has [max(ASS.blu_spawns - SSticker.regime_deaths, 0)] soldiers left."
 		if("LD")
-			explanation = "Oh, that's weird. This gamemode is out of circulation!"
+			explanation = "Take the enemy Lord's crown, put it on your head and sit on the throne to win! This gamemode is out of circulation, so it's weird that you're seeing it."
 		if("CTF")
-			explanation = "The two teams must capture the flags that are in their respective bases. Capture a flag three times to win!"
+			var/datum/warmode/noreturn/NR = warmode
+			explanation = "Both teams have a flag in their base. Click the enemy flag to take it, then bring it back and click your own flag to capture it. You can't run or jump while carrying it, and it returns to its base if you die. The first team to [istype(NR) ? NR.captures_required : 3] captures wins!"
+			if(started && istype(NR))
+				explanation += " Captures so far: Regimians [NR.blu_captures], Unionists [NR.red_captures]."
 		if("TDM")
-			explanation = "Come on, you know what Team Deathmatch is. Just kill people! When the amount of deaths reaches a certain point, the game is won. This can be the longest gamemode. Time between respawns is 30 seconds in this gamemode instead of one minute."
+			explanation = "Come on, you know what Team Deathmatch is. Just kill people! The first team to suffer too many deaths loses, and if too many people die in total, it's a stalemate. Both limits depend on how many players there are when the battle begins."
+			var/datum/warmode/tdm/TDM = warmode
+			if(started && istype(TDM))
+				explanation += " This battle: [TDM.win_kills] deaths for a team to lose, [TDM.stalemate_kills] total deaths for a stalemate. So far: Regimians [SSticker.regime_deaths], Unionists [SSticker.unionist_deaths]."
+
+	explanation += " Reinforcements currently arrive about every [DisplayTimeText(SSwarmongers.get_respawn_time())], faster when there are few players."
 
 	alert(src, explanation, "WARMONGERS - [gamemode] GAMEMODE", "Understood")
 
@@ -370,22 +397,29 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	
 	var/json_file = file("data/TotalStatistics.json")
 	if(!fexists(json_file))
+		to_chat(src, "<span class='warning'>No battles have been recorded yet.</span>")
 		return
 	var/list/json = json_decode(file2text(json_file))
-	
+	if(!islist(json))
+		to_chat(src, "<span class='warning'>The records are unreadable.</span>")
+		return
+
+	// These start out empty on a fresh season, don't index them blindly.
+	var/top_triumph = length(SStriumphs.triumph_leaderboard) ? SStriumphs.triumph_leaderboard[1] : null
+	var/top_fragger = length(SStriumphs.frag_leaderboard) ? SStriumphs.frag_leaderboard[1] : null
+
 	usr.playsound_local(usr, 'sound/misc/type1.ogg', 65, FALSE)
 	contents += "<center>"
 	contents += "<b>BATTLE-WIDE STATISTICS</b><BR>"
 	contents += "A.K.A, ARE WE WINNING?<BR>"
+	contents += "<i>Totals are updated at the end of each battle.</i><BR>"
 	contents += "--------------<BR>"
-	contents += "<b>TOTAL DEATHS:</b> [json["deaths"]]<BR>"
-	contents += "<b>TOTAL SHOTS FIRED:</b> [json["muskshots"]]<BR>"
-	contents += "<b>REGIME VICTORIES:</b> [json["grenz_wins"]]<BR>"
-	contents += "<b>UNION VICTORIES:</b> [json["heart_wins"]]<BR>"
-	contents += "<b>MOST TRIUMPHANT SOLDIER:</b> [SStriumphs.triumph_leaderboard[1]]<BR>"
-	if(!SStriumphs.frag_leaderboard)
-		if(SStriumphs.frag_leaderboard.len > 1)
-			contents += "<b>LORD FRAGGER THE WORTHY:</b> [SStriumphs.frag_leaderboard[1]]<BR>"
+	contents += "<b>TOTAL DEATHS:</b> [json["deaths"] || 0]<BR>"
+	contents += "<b>TOTAL SHOTS FIRED:</b> [json["muskshots"] || 0]<BR>"
+	contents += "<b>REGIME VICTORIES:</b> [json["grenz_wins"] || 0]<BR>"
+	contents += "<b>UNION VICTORIES:</b> [json["heart_wins"] || 0]<BR>"
+	contents += "<b>MOST TRIUMPHANT SOLDIER:</b> [top_triumph ? "[top_triumph] ([SStriumphs.triumph_leaderboard[top_triumph]])" : "NOBODY YET"]<BR>"
+	contents += "<b>LORD FRAGGER THE WORTHY:</b> [top_fragger ? "[top_fragger] ([SStriumphs.frag_leaderboard[top_fragger]])" : "NOBODY YET"]<BR>"
 	contents += "</center>"
 	var/datum/browser/popup = new(usr, "HELP", "", 420, 420)
 	popup.set_content(contents)
@@ -399,16 +433,18 @@ GLOBAL_VAR_INIT(normal_ooc_colour, "#002eb8")
 	usr.playsound_local(usr, 'sound/misc/type.ogg', 65, FALSE)
 	contents += "<center>Basic Barker Operation<BR>"
 	contents += "--------------</center><BR>"
-	contents += {"To operate a barkshotte, follow this order of preparation:<br>
-				<b>First, add barkenpowder to the weapon,</b> this can also be done after you insert ammunition<br>
-				Second, insert ammunition down the barrel.<b> You can get ammo from your pouch (RMB)</b><br>
-				<b>Third, using a ramrod (MMB on gun)</b>, push the shot down the barrel until it is firmly seated inside<br>
-				Lastly, <b>bring the clicker back (shift+MMB)</b>, the weapon is now ready to be fired<br>
-				You are now ready to fire the barker, press the stock against your shoulder and aim down the barrel,<br>
-				<b>wait a good second or so to line up your shot and finally squeeze the trigger. (Releasing the hold)<b><br>
+	contents += {"To load a barkmusket, longbark or barkpistol, hold it in one hand and do the following:<br>
+				<b>1. Add barkenpowder</b> by clicking the gun with your powderflask, usually worn on your neck. This can also be done after loading the ball.<br>
+				<b>2. Load a ball</b> by clicking the gun with it. Take them from your ammunition pouch with RMB.<br>
+				<b>3. Ram it down.</b> MMB the gun to take out the ramrod, then click the gun with it. MMB the gun with the ramrod in hand to put it back.<br>
+				<b>4. Cock the gun</b> with shift+MMB.<br>
 				<br>
-				Do note that some weapons, such as more advanced ones, do not neccessarily follow this method, but the overall
-				operation is similar enough.<br>For more help with operating items, shift+click them to examine them for tooltips."}
+				<b>To fire,</b> grip long guns with both hands by using them in your hand; pistols only need one. Pick a shooting intent, hold LMB on your target to aim and release to fire.
+				<b>Wait until you've fully aimed,</b> otherwise your shot can go wide.<br>
+				<br>
+				<b>Newer guns,</b> such as repeaters and bolt-actions, need no barkenpowder, ramming or cocking. Load them with balls and RMB the gun to chamber a round before each shot.<br>
+				<br>
+				For more help with operating items, shift+click them to examine them for tooltips."}
 	var/datum/browser/popup = new(usr, "HELP", "", 420, 420)
 	popup.set_content(contents)
 	popup.open()
