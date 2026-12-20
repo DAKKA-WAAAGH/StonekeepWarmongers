@@ -1846,6 +1846,8 @@
 		return
 	if(type)
 		if(type in possible_rmb_intents)
+			if(type == /datum/rmb_intent/riposte && !istype(rmb_intent, /datum/rmb_intent/riposte))
+				ready_riposte()
 			rmb_intent = new type()
 			if(hud_used?.rmb_intent)
 				hud_used.rmb_intent.update_icon()

@@ -372,9 +372,6 @@
 	if(M.incapacitated())
 		return FALSE
 
-	if(checkmiss(M))
-		return FALSE
-
 	if(checkdefense(M.a_intent, M))
 		return FALSE
 

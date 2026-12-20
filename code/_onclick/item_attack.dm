@@ -109,11 +109,6 @@
 		return
 	if(user.incapacitated())
 		return
-	if((M.mobility_flags & MOBILITY_STAND))
-		if(M.checkmiss(user))
-			if(!user.used_intent.swingdelay)
-				user.do_attack_animation(M, visual_effect_icon = user.used_intent.animname)
-			return
 	if(istype(user.rmb_intent, /datum/rmb_intent/strong))
 		user.rogfat_add(10)
 	if(istype(user.rmb_intent, /datum/rmb_intent/swift))

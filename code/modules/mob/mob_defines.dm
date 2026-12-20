@@ -263,7 +263,7 @@
 
 	var/dodgecd = FALSE
 
-	var/setparrytime = 12
+	var/setparrytime = 6 //short enough to hold off one attacker, even a swift one. Several at once will get through
 	var/dodgetime = 12
 
 	var/last_dodge = 0

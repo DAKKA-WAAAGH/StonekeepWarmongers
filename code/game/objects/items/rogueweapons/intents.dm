@@ -425,6 +425,7 @@
 	chargetime = 0
 	noaa = TRUE
 	candodge = FALSE
+	canparry = FALSE //friends have to be able to help us mid-fight
 	misscost = 0
 	releasedrain = 0
 	rmb_ranged = TRUE

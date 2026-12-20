@@ -30,8 +30,6 @@
 	SEND_SIGNAL(src, COMSIG_HUMAN_MELEE_UNARMED_ATTACK, A, proximity)
 	if(isliving(A))
 		var/mob/living/L = A
-		if(L.checkmiss(src))
-			return
 		if(!L.checkdefense(used_intent, src))
 			L.attack_hand(src, params)
 		return
@@ -279,12 +277,6 @@
 							return
 						if(src.incapacitated())
 							return
-						if(M.checkmiss(src))
-							return
-						if(M.checkdefense(src.used_intent, src))
-							return
-					if(M.checkmiss(src))
-						return
 					if(!M.checkdefense(mmb_intent, src))
 						if(ishuman(M))
 							var/mob/living/carbon/human/H = M

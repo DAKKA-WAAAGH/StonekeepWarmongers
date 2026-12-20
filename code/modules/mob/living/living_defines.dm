@@ -142,6 +142,8 @@
 
 	var/defprob = 50 //base chance to defend against this mob's attacks, for simple mob combat
 	var/defdrain = 5
+	var/riposte_until = 0 //a parry before this time is a riposte
+	var/next_riposte = 0 //when we can ready another riposte
 	var/encumbrance = 0
 
 	var/eyesclosed = 0

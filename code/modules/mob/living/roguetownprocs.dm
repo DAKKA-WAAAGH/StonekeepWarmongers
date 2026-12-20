@@ -62,20 +62,75 @@
 /mob/proc/get_generic_parry_drain()
 	return 30
 
-/mob/living/proc/checkmiss(mob/living/user)
-	if(user == src)
-		return FALSE
-	if(stat)
-		return FALSE
-	if(lying)
-		return FALSE
-	if(user.badluck(4))
-		var/list/usedp = list("Critical miss!", "Damn! Critical miss!", "No! Critical miss!", "It can't be! Critical miss!", "Betrayed by lady luck! Critical miss!", "Bad luck! Critical miss!", "Curse creation! Critical miss!", "What?! Critical miss!")
-		to_chat(user, "<span class='boldwarning'>[pick(usedp)]</span>")
-		flash_fullscreen("blackflash2")
-		user.aftermiss()
-		return TRUE
+#define RIPOSTE_WINDOW 10 //how long a readied riposte lasts. Generous, to make up for lag
+#define RIPOSTE_COOLDOWN 40 //how long until a riposte can be readied again, counted from when it was readied
+#define PARRY_COST_BASE 15 //stamina for parrying an equally skilled opponent, before the weapon's defense is taken off
+#define PARRY_COST_MINIMUM 5
+#define PARRY_COST_MAXIMUM 60
+#define PARRY_COST_PER_SKILL 5 //per level of difference between the two fighters
+#define PARRY_COST_STAT_CAP 20 //most that a strength or speed gap can add
 
+///Opens a short window in which the next parry is free and staggers the attacker.
+/mob/living/proc/ready_riposte()
+	if(world.time < next_riposte)
+		return FALSE
+	riposte_until = world.time + RIPOSTE_WINDOW
+	next_riposte = world.time + RIPOSTE_COOLDOWN
+	to_chat(src, "<span class='notice'>I ready myself to riposte!</span>")
+	return TRUE
+
+///Uses up a readied riposte to punish the attacker for swinging into it.
+/mob/living/proc/do_riposte(obj/item/W, mob/living/user)
+	riposte_until = 0
+	playsound(get_turf(src), pick(W ? W.parrysound : parry_sound), 100, FALSE)
+	playsound(get_turf(src), 'sound/combat/riposte.ogg', 100, FALSE)
+	visible_message("<span class='boldwarning'><b>[src]</b> ripostes [user][W ? " with [W]" : ""]!</span>")
+	to_chat(user, "<span class='danger'>I'm staggered by the riposte!</span>")
+	user.stop_attack()
+	user.Immobilize(10) //also keeps them from defending
+	user.OffBalance(15)
+	user.changeNext_move(20)
+	user.rogfat_add(15)
+	shake_camera(user, 2, 2)
+	changeNext_move(CLICK_CD_RAPID) //strike back while they're staggered
+
+///Our stamina ran out while parrying. The hit goes through and we can't defend for a moment.
+/mob/living/proc/guard_break(mob/living/user)
+	visible_message("<span class='boldwarning'><b>[user]</b> breaks through [src]'s guard!</span>", "<span class='userdanger'>My guard is broken!</span>")
+	playsound(get_turf(src), 'sound/combat/shieldbang.ogg', 100, TRUE)
+	stop_attack()
+	apply_status_effect(/datum/status_effect/debuff/guardbroken)
+	Immobilize(5)
+	changeNext_move(CLICK_CD_MELEE)
+	flash_fullscreen("blackflash")
+	shake_camera(src, 2, 2)
+	//Catch some breath, so that one broken guard doesn't turn into a chain of them
+	rogfat = round(maxrogfat * 0.5)
+	last_fatigued = world.time
+	update_health_hud()
+
+///How much stamina it takes to parry this attack.
+/mob/living/proc/get_parry_cost(datum/intent/intenty, mob/living/user, obj/item/used_weapon, defender_skill, attacker_skill)
+	var/obj/item/attacking_weapon = intenty?.masteritem
+	var/cost = PARRY_COST_BASE + max(user.defdrain - 5, 0) //5 is a person, stronger creatures have more
+	cost += (attacker_skill - defender_skill) * PARRY_COST_PER_SKILL
+	if(used_weapon)
+		cost -= used_weapon.wdefense
+	if(attacking_weapon)
+		if(attacking_weapon.wbalance < 0 && user.STASTR > STASTR) //heavy weapons batter through weaker defenders
+			cost += min(-attacking_weapon.wbalance * (user.STASTR - STASTR) * 5, PARRY_COST_STAT_CAP)
+		if(attacking_weapon.wbalance > 0 && user.STASPD > STASPD) //quick weapons wear down slower defenders
+			cost += min(attacking_weapon.wbalance * (user.STASPD - STASPD) * 2, PARRY_COST_STAT_CAP)
+	cost = max(cost, PARRY_COST_MINIMUM)
+	if(intenty?.get_chargetime() && user.client?.chargedprog >= 100)
+		cost *= 2
+	if(istype(user.rmb_intent, /datum/rmb_intent/strong))
+		cost *= 1.5
+	if(attacking_weapon && !used_weapon) //stopping a weapon with our arms
+		cost *= 2
+	if(!(mobility_flags & MOBILITY_STAND))
+		cost *= 2
+	return clamp(round(cost), max(PARRY_COST_MINIMUM, user.defdrain), PARRY_COST_MAXIMUM)
 
 /mob/living/proc/checkdefense(datum/intent/intenty, mob/living/user)
 	testing("begin defense")
@@ -90,6 +145,8 @@
 	if(user == src)
 		return FALSE
 	if(!(mobility_flags & MOBILITY_MOVE))
+		return FALSE
+	if(has_status_effect(/datum/status_effect/debuff/guardbroken))
 		return FALSE
 
 	if(client && used_intent)
@@ -122,17 +179,17 @@
 				return FALSE
 			if(pulling == user && grab_state >= GRAB_AGGRESSIVE)
 				return FALSE
-			if(world.time < last_parry + setparrytime)
-				if(!istype(rmb_intent, /datum/rmb_intent/riposte))
-					return FALSE
-			if(has_status_effect(/datum/status_effect/debuff/feinted))
-				if(prob(50))
-					last_parry = world.time // Cascade, baby.
+			if(get_dir(src, user) & turn(dir, 180)) //no parrying what's behind us, whether or not we can see it
 				return FALSE
-			last_parry = world.time
 			if(intenty && !intenty.canparry)
 				return FALSE
-			var/drained = user.defdrain
+			if(has_status_effect(/datum/status_effect/debuff/feinted))
+				remove_status_effect(/datum/status_effect/debuff/feinted) //a feint opens the way for one attack
+				return FALSE
+			var/riposting = (world.time <= riposte_until)
+			if(!riposting && world.time < last_parry + setparrytime)
+				return FALSE
+			last_parry = world.time
 			var/weapon_parry = FALSE
 			var/offhand_defense = 0
 			var/mainhand_defense = 0
@@ -165,17 +222,18 @@
 			var/defender_skill = 0
 			var/attacker_skill = 0
 
-			if(highest_defense <= (H.mind ? (H.mind.get_skill_level(/datum/skill/combat/unarmed) * 20) : 20))
-				defender_skill = H.mind?.get_skill_level(/datum/skill/combat/unarmed)
-				prob2defend += (defender_skill * 20)
-				weapon_parry = FALSE
-			else
-				defender_skill = H.mind?.get_skill_level(used_weapon.associated_skill)
+			if(used_weapon?.can_parry)
+				defender_skill = H.mind ? H.mind.get_skill_level(used_weapon.associated_skill) : 1
 				prob2defend += highest_defense
 				weapon_parry = TRUE
+			else
+				used_weapon = null
+				defender_skill = H.mind ? H.mind.get_skill_level(/datum/skill/combat/unarmed) : 1
+				prob2defend += (defender_skill * 20)
+				weapon_parry = FALSE
 
 			if(U.mind)
-				if(intenty.masteritem)
+				if(intenty?.masteritem)
 					attacker_skill = U.mind.get_skill_level(intenty.masteritem.associated_skill)
 					prob2defend -= (attacker_skill * 20)
 					if((intenty.masteritem.wbalance > 0) && (user.STASPD > src.STASPD)) //enemy weapon is quick, so get a bonus based on spddiff
@@ -184,19 +242,28 @@
 					attacker_skill = U.mind.get_skill_level(/datum/skill/combat/unarmed)
 					prob2defend -= (attacker_skill * 20)
 
-			prob2defend = clamp(prob2defend, 5, 99)
-			if(src.client?.prefs.showrolls)
-				to_chat(src, "<span class='info'>Roll to parry... [prob2defend]%</span>")
+			//Arms can't turn a weapon aside well enough to riposte it
+			if(riposting && (weapon_parry || !intenty?.masteritem))
+				do_riposte(used_weapon, user)
+				flash_fullscreen("whiteflash")
+				user.flash_fullscreen("whiteflash")
+				return TRUE
 
-			if(prob(prob2defend))
-				if(intenty.masteritem)
-					if(intenty.masteritem.wbalance < 0 && user.STASTR > src.STASTR) //enemy weapon is heavy, so get a bonus scaling on strdiff
-						drained = drained + ( intenty.masteritem.wbalance * ((user.STASTR - src.STASTR) * -5) )
+			var/drained = get_parry_cost(intenty, user, used_weapon, defender_skill, attacker_skill)
+			if(!ishuman(src) || HAS_TRAIT(src, TRAIT_NOROGSTAM))
+				//No stamina to wear down, so these still have to roll or nothing could ever hit them
+				prob2defend = clamp(prob2defend, 5, 99)
+				if(src.client?.prefs.showrolls)
+					to_chat(src, "<span class='info'>Roll to parry... [prob2defend]%</span>")
+				if(!prob(prob2defend))
+					to_chat(src, "<span class='warning'>The enemy defeated my parry!</span>")
+					return FALSE
 			else
-				to_chat(src, "<span class='warning'>The enemy defeated my parry!</span>")
-				return FALSE
-
-			drained = max(drained, 5)
+				if(src.client?.prefs.showrolls)
+					to_chat(src, "<span class='info'>Parrying takes [drained] stamina. ([max(maxrogfat - rogfat, 0)] left)</span>")
+				if(rogfat + drained >= maxrogfat)
+					guard_break(user)
+					return FALSE
 
 			if(weapon_parry == TRUE)
 				if(do_parry(used_weapon, drained, user)) //show message
@@ -209,7 +276,7 @@
 						else
 							H.mind?.adjust_experience(used_weapon.associated_skill, max(round(H.STAINT/2), 0), FALSE)
 
-					var/obj/item/AB = intenty.masteritem
+					var/obj/item/AB = intenty?.masteritem
 
 					//attacker skill gain
 
@@ -319,10 +386,7 @@
 		if(H.rogfat_add(parrydrain))
 			if(W)
 				playsound(get_turf(src), pick(W.parrysound), 100, FALSE)
-			if(istype(rmb_intent, /datum/rmb_intent/riposte))
-				src.visible_message("<span class='boldwarning'><b>[src]</b> ripostes [user] with [W]!</span>")
-				user.rogfat_add(15)
-			else if(istype(W, /obj/item/rogueweapon/shield))
+			if(istype(W, /obj/item/rogueweapon/shield))
 				src.visible_message("<span class='boldwarning'><b>[src]</b> blocks [user] with [W]!</span>")
 				var/shieldur
 				shieldur = round(((W.obj_integrity / W.max_integrity) * 100), 1)
@@ -480,3 +544,11 @@
 	var/datum/atom_hud/antag/hud = GLOB.huds[antag_hud_type]
 	hud.leave_hud(src)
 	set_antag_hud(src, null)
+
+#undef RIPOSTE_WINDOW
+#undef RIPOSTE_COOLDOWN
+#undef PARRY_COST_BASE
+#undef PARRY_COST_MINIMUM
+#undef PARRY_COST_MAXIMUM
+#undef PARRY_COST_PER_SKILL
+#undef PARRY_COST_STAT_CAP
